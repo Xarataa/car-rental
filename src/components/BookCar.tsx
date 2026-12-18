@@ -2,6 +2,8 @@
 
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
+import { AlertIcon, ArrowRightIcon, CalendarIcon, CheckIcon, ChevronLeftIcon, ChevronRightIcon } from "./icons";
+import { fmtDay, money } from "@/lib/format";
 
 function toStr(d: Date) {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
@@ -66,38 +68,50 @@ function MonthGrid({
 
   return (
     <div>
-      <div className="grid grid-cols-7 gap-1 text-center text-xs text-gray-500">
+      <div className="grid grid-cols-7 text-center text-[11px] font-medium tracking-wide text-muted uppercase">
         {["Mo", "Tu", "We", "Th", "Fr", "Sa", "Su"].map((w) => (
-          <span key={w}>{w}</span>
+          <span key={w} className="py-1">{w}</span>
         ))}
       </div>
-      <div className="mt-1 grid grid-cols-7 gap-1">
+      <div className="mt-1 grid grid-cols-7 gap-y-1">
         {cells.map((d, i) => {
           if (d === null) return <span key={i} />;
           const str = toStr(new Date(year, month, d));
-          const disabled = str < today || busySet.has(str);
+          const busy = busySet.has(str);
+          const disabled = str < today || busy;
           const isStart = str === start;
           const isEnd = str === end;
-          const inRange =
-            sD && eD && str > start && str < end;
+          const inRange = sD && eD && str > start && str < end;
+          // Range band: square edges inside the range, round at the ends
+          const band = inRange
+            ? "bg-accent-soft"
+            : isStart && eD && end !== start
+              ? "bg-linear-to-r from-transparent from-50% to-accent-soft to-50%"
+              : isEnd && sD && end !== start
+                ? "bg-linear-to-r from-accent-soft from-50% to-transparent to-50%"
+                : "";
           return (
-            <button
-              key={i}
-              type="button"
-              disabled={disabled}
-              onClick={() => onPick(str)}
-              className={`rounded p-1.5 text-sm ${
-                disabled
-                  ? "text-gray-300 line-through"
-                  : isStart || isEnd
-                    ? "bg-black font-bold text-white"
-                    : inRange
-                      ? "bg-gray-200"
-                      : "hover:bg-gray-100"
-              }`}
-            >
-              {d}
-            </button>
+            <div key={i} className={`flex justify-center ${band}`}>
+              <button
+                type="button"
+                disabled={disabled}
+                onClick={() => onPick(str)}
+                title={busy ? "Already booked" : undefined}
+                className={`flex size-9 items-center justify-center rounded-full text-sm transition ${
+                  disabled
+                    ? `cursor-not-allowed text-muted/40 ${busy ? "line-through decoration-danger/60" : ""}`
+                    : isStart || isEnd
+                      ? "bg-primary font-semibold text-primary-fg shadow-sm"
+                      : inRange
+                        ? "font-medium text-accent-strong hover:bg-accent/15"
+                        : str === today
+                          ? "font-semibold ring-1 ring-line hover:bg-surface-2"
+                          : "hover:bg-surface-2"
+                }`}
+              >
+                {d}
+              </button>
+            </div>
           );
         })}
       </div>
@@ -105,7 +119,15 @@ function MonthGrid({
   );
 }
 
-export default function BookCar({ carId, pricePerDay }: { carId: number; pricePerDay: number }) {
+export default function BookCar({
+  carId,
+  pricePerDay,
+  prepayPercent,
+}: {
+  carId: number;
+  pricePerDay: number;
+  prepayPercent?: number;
+}) {
   const [start, setStart] = useState("");
   const [end, setEnd] = useState("");
   const [busy, setBusy] = useState<{ startDate: string; endDate: string }[]>([]);
@@ -207,93 +229,138 @@ export default function BookCar({ carId, pricePerDay }: { carId: number; pricePe
     }
   }
 
-  return (
-    <div className="rounded-lg border p-4">
-      <p className="text-sm text-gray-500">Rent price</p>
-      <p className="text-2xl font-bold">${pricePerDay}/day</p>
+  const field = (which: "start" | "end", value: string, label: string) => (
+    <button
+      type="button"
+      onClick={() => setOpenCal(openCal === which ? null : which)}
+      className={`flex flex-col items-start px-4 py-3 text-left transition ${
+        openCal === which ? "bg-accent-soft/70" : "hover:bg-surface-2"
+      }`}
+    >
+      <span className="text-[11px] font-semibold tracking-wide text-muted uppercase">{label}</span>
+      <span className={`mt-0.5 text-sm ${value ? "font-semibold" : "text-muted"}`}>
+        {value ? fmtDay(value) : "Add date"}
+      </span>
+    </button>
+  );
 
-      <div className="mt-3 grid grid-cols-2 gap-2">
-        <div>
-          <p className="text-sm">From</p>
-          <button
-            type="button"
-            onClick={() => setOpenCal(openCal === "start" ? null : "start")}
-            className={`mt-1 w-full rounded border p-2 text-left ${openCal === "start" ? "border-black ring-1 ring-black" : ""}`}
-          >
-            {start || "📅 Pick day"}
-          </button>
-        </div>
-        <div>
-          <p className="text-sm">To</p>
-          <button
-            type="button"
-            onClick={() => setOpenCal(openCal === "end" ? null : "end")}
-            className={`mt-1 w-full rounded border p-2 text-left ${openCal === "end" ? "border-black ring-1 ring-black" : ""}`}
-          >
-            {end || "📅 Pick day"}
-          </button>
-        </div>
+  return (
+    <div className="card p-5 shadow-lift">
+      <div className="flex items-baseline justify-between">
+        <p>
+          <span className="text-2xl font-semibold tracking-tight">{money(pricePerDay)}</span>
+          <span className="text-muted"> / day</span>
+        </p>
+        {prepayPercent ? <span className="badge badge-accent">{prepayPercent}% prepay</span> : null}
+      </div>
+
+      <div className="mt-4 grid grid-cols-2 divide-x divide-line overflow-hidden rounded-xl border border-line">
+        {field("start", start, "Pick-up")}
+        {field("end", end, "Return")}
       </div>
 
       {openCal ? (
-        <div className="mt-2 rounded border p-3">
+        <div className="mt-3 rounded-xl border border-line p-3">
           <div className="flex items-center justify-between">
-            <button type="button" onClick={() => moveMonth(-1)} className="rounded border px-2 py-1">←</button>
-            <p className="font-bold">{MONTHS[viewM]} {viewY}</p>
-            <div className="flex gap-1">
-              <button type="button" onClick={() => moveMonth(1)} className="rounded border px-2 py-1">→</button>
-              <button type="button" onClick={() => setOpenCal(null)} className="rounded border px-2 py-1">✕</button>
-            </div>
+            <button type="button" onClick={() => moveMonth(-1)} className="btn btn-ghost size-8 p-0" aria-label="Previous month">
+              <ChevronLeftIcon size={16} />
+            </button>
+            <p className="text-sm font-semibold">{MONTHS[viewM]} {viewY}</p>
+            <button type="button" onClick={() => moveMonth(1)} className="btn btn-ghost size-8 p-0" aria-label="Next month">
+              <ChevronRightIcon size={16} />
+            </button>
           </div>
-          <p className="mt-1 text-xs text-gray-500">
-            Picking: <strong>{openCal === "start" ? "start day" : "end day"}</strong> — crossed days are past or busy.
+          <p className="mt-1 mb-2 text-center text-xs text-muted">
+            Choose your <strong className="text-fg">{openCal === "start" ? "pick-up" : "return"}</strong> day
           </p>
-          <div className="mt-2">
-            <MonthGrid
-              year={viewY}
-              month={viewM}
-              start={start}
-              end={end}
-              busySet={busySet}
-              today={today}
-              onPick={pick}
-            />
+          <MonthGrid
+            year={viewY}
+            month={viewM}
+            start={start}
+            end={end}
+            busySet={busySet}
+            today={today}
+            onPick={pick}
+          />
+          <div className="mt-3 flex items-center justify-between border-t border-line pt-3 text-xs">
+            <button
+              type="button"
+              onClick={() => {
+                setStart("");
+                setEnd("");
+                setOpenCal("start");
+              }}
+              className="font-medium text-muted underline-offset-4 hover:text-fg hover:underline"
+            >
+              Clear dates
+            </button>
+            <button type="button" onClick={() => setOpenCal(null)} className="btn btn-secondary btn-sm">
+              Done
+            </button>
           </div>
-          <button
-            type="button"
-            onClick={() => {
-              setStart("");
-              setEnd("");
-              setOpenCal(null);
-            }}
-            className="mt-2 text-xs underline"
-          >
-            Clear days
-          </button>
         </div>
       ) : null}
 
       {days > 0 ? (
-        <p className="mt-2 text-sm">Days: <strong>{days}</strong> — Total: <strong>${total}</strong></p>
+        <dl className="mt-4 space-y-2 text-sm">
+          <div className="flex justify-between text-muted">
+            <dt>{money(pricePerDay)} × {days} {days === 1 ? "day" : "days"}</dt>
+            <dd>{money(total)}</dd>
+          </div>
+          <div className="flex justify-between border-t border-line pt-2 font-semibold">
+            <dt>Total</dt>
+            <dd>{money(total)}</dd>
+          </div>
+        </dl>
       ) : null}
+
       {busy.length > 0 ? (
-        <p className="mt-2 text-xs text-gray-500">
-          Busy days: {busy.map((b) => `${b.startDate.slice(0, 10)} → ${b.endDate.slice(0, 10)}`).join(", ")}
-        </p>
+        <div className="mt-4">
+          <p className="flex items-center gap-1.5 text-xs font-medium text-muted">
+            <CalendarIcon size={13} /> Already booked
+          </p>
+          <div className="mt-1.5 flex flex-wrap gap-1.5">
+            {busy.map((b, i) => (
+              <span key={i} className="badge badge-neutral">
+                {fmtDay(b.startDate, false)} – {fmtDay(b.endDate, false)}
+              </span>
+            ))}
+          </div>
+        </div>
       ) : null}
+
       {error ? (
-        <p className="mt-2 text-sm text-red-600">
-          {error}{" "}
-          {error.includes("Gmail") ? <Link href="/verify-email" className="underline">Check Gmail</Link> : null}
-          {error.includes("licence") ? <Link href="/verify" className="underline">Verify licence</Link> : null}
-          {error.includes("log in") ? <Link href="/login" className="underline">Log in</Link> : null}
-        </p>
+        <div className="notice notice-error mt-4">
+          <AlertIcon size={16} className="mt-0.5 shrink-0" />
+          <p>
+            {error}{" "}
+            {error.includes("Gmail") ? <Link href="/verify-email" className="font-semibold underline underline-offset-2">Check Gmail</Link> : null}
+            {error.includes("licence") ? <Link href="/verify" className="font-semibold underline underline-offset-2">Verify licence</Link> : null}
+            {error.includes("log in") ? <Link href="/login" className="font-semibold underline underline-offset-2">Log in</Link> : null}
+          </p>
+        </div>
       ) : null}
-      {msg ? <p className="mt-2 text-sm text-green-700">{msg} {bookedId ? <Link href={`/bookings/${bookedId}`} className="underline">Go to contract →</Link> : <Link href="/bookings" className="underline">My bookings</Link>}</p> : null}
-      <button onClick={rent} disabled={sending} className="mt-3 w-full rounded bg-black px-4 py-2 font-bold text-white disabled:opacity-50">
-        {sending ? "Booking..." : "Rent this car"}
+
+      {msg ? (
+        <div className="notice notice-success mt-4">
+          <CheckIcon size={16} className="mt-0.5 shrink-0" />
+          <div>
+            <p>{msg}</p>
+            {bookedId ? (
+              <Link href={`/bookings/${bookedId}`} className="mt-1 inline-flex items-center gap-1 font-semibold underline underline-offset-2">
+                Go to contract <ArrowRightIcon size={14} />
+              </Link>
+            ) : (
+              <Link href="/bookings" className="mt-1 inline-block font-semibold underline underline-offset-2">My bookings</Link>
+            )}
+          </div>
+        </div>
+      ) : null}
+
+      <button onClick={rent} disabled={sending} className="btn btn-accent btn-lg mt-4 w-full">
+        {sending ? "Booking…" : "Rent this car"}
       </button>
-      <p className="mt-2 text-xs text-gray-500">Only Gmail-checked + licence-verified users can rent.</p>
+      <p className="mt-3 text-center text-xs text-muted">Only Gmail-checked, licence-verified users can rent.</p>
     </div>
   );
 }

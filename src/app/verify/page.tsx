@@ -1,6 +1,8 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
+import { AlertIcon, ArrowRightIcon, CameraIcon, CheckIcon, ChevronLeftIcon, InfoIcon, UploadIcon } from "@/components/icons";
 
 export const dynamic = "force-dynamic";
 
@@ -230,113 +232,208 @@ export default function VerifyPage() {
     }
   }
 
+  const STATUS: Record<Status, { text: string; cls: string }> = {
+    NONE: { text: "Not started", cls: "badge-neutral" },
+    PENDING: { text: "Waiting for review", cls: "badge-warn" },
+    VERIFIED: { text: "Verified", cls: "badge-success" },
+    REJECTED: { text: "Not accepted", cls: "badge-danger" },
+  };
+  const s = STATUS[status] ?? STATUS.NONE;
+  const msgTone = msg.startsWith("Good")
+    ? "notice-success"
+    : /fail|different|Not accepted|needed/i.test(msg)
+      ? "notice-error"
+      : "notice-info";
+
   return (
-    <main className="mx-auto max-w-xl p-6">
-      <h1 className="text-2xl font-bold">Verify licence</h1>
-      <p className="mt-1 text-sm text-gray-600">{modelMsg}</p>
-      <p className="mt-2 text-sm">
-        Status now: <strong>{status}</strong>
-        {reason ? <span className="text-gray-600"> — {reason}</span> : null}
+    <main className="page-narrow max-w-2xl">
+      <p className="eyebrow">Identity check</p>
+      <div className="mt-2 flex flex-wrap items-center justify-between gap-3">
+        <h1 className="page-title">Verify your licence</h1>
+        <span className={`badge ${s.cls}`}>{s.text}</span>
+      </div>
+      <p className="page-sub">
+        Upload a photo of your driving licence, then take a live selfie. We compare the faces so only real owners can rent.
       </p>
-      <p className="mt-2 text-sm text-gray-600">Step {step} of 2</p>
+
+      {status === "VERIFIED" ? (
+        <div className="notice notice-success mt-6">
+          <CheckIcon size={16} className="mt-0.5 shrink-0" />
+          <p>
+            You’re verified and can rent any car.{" "}
+            <Link href="/cars" className="font-semibold underline underline-offset-2">Browse cars</Link>
+          </p>
+        </div>
+      ) : reason ? (
+        <p className="notice notice-warn mt-6">
+          <InfoIcon size={16} className="mt-0.5 shrink-0" /> {reason}
+        </p>
+      ) : null}
+
+      <ol className="mt-8 flex items-center gap-3">
+        {[
+          { n: 1, label: "Licence photo" },
+          { n: 2, label: "Live selfie" },
+        ].map((x) => {
+          const active = step === x.n;
+          const done = step > x.n;
+          return (
+            <li key={x.n} className={`flex items-center gap-3 ${x.n === 1 ? "flex-1" : ""}`}>
+              <span
+                className={`flex size-8 shrink-0 items-center justify-center rounded-full text-sm font-semibold ${
+                  done
+                    ? "bg-success text-white dark:text-[#0f0d0c]"
+                    : active
+                      ? "bg-primary text-primary-fg"
+                      : "border border-line text-muted"
+                }`}
+              >
+                {done ? <CheckIcon size={15} strokeWidth={2.5} /> : x.n}
+              </span>
+              <span className={`text-sm whitespace-nowrap ${active ? "font-semibold" : "text-muted"}`}>{x.label}</span>
+              {x.n === 1 ? <span className="h-px flex-1 bg-line" /> : null}
+            </li>
+          );
+        })}
+      </ol>
 
       {step === 1 ? (
-        <div className="mt-4 rounded border p-3">
-          <span className="text-sm font-bold">Step 1. Licence photo</span>
-          <input
-            type="file"
-            accept="image/*"
-            className="mt-2 w-full"
-            onChange={(e) => pickId(e.target.files?.[0])}
-          />
-          {idUrl ? (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img src={idUrl} alt="ID" className="mt-2 max-h-48 rounded" />
-          ) : null}
-          {idFile ? (
-            <div className="mt-3 rounded bg-yellow-100 p-3 text-sm">
-              <strong>Warning: next is the live selfie check.</strong>
-              <br />
-              Look at the camera, good light, no glasses, no hat. The live
-              picture goes to approval.
-            </div>
-          ) : null}
-          <button
-            disabled={!idFile}
-            onClick={() => setStep(2)}
-            className="mt-3 rounded bg-black px-4 py-2 text-white disabled:opacity-50"
-          >
-            Next: live selfie
-          </button>
-        </div>
-      ) : (
-        <div className="mt-4 rounded border p-3">
-          <span className="text-sm font-bold">Step 2. Live selfie check</span>
-          <p className="mt-1 text-xs text-gray-600">
-            Take a live picture now. It will be sent to approval with your licence.
-          </p>
-          <div className="mt-2">
-            <video ref={videoRef} playsInline muted className={`max-h-64 w-full rounded bg-black ${camOn ? "" : "hidden"}`} style={{ transform: "scaleX(-1)" }} />
-            {!camOn ? (
-              <button onClick={startCamera} className="rounded bg-gray-800 px-4 py-2 text-white">
-                Open live camera
-              </button>
+        <div className="card mt-5 p-5 sm:p-6">
+          <p className="font-semibold">Upload your licence</p>
+          <p className="mt-1 text-sm text-muted">Front side, all four corners visible, your face clear.</p>
+
+          <label className="mt-4 flex cursor-pointer flex-col items-center justify-center gap-2 rounded-2xl border-2 border-dashed border-line bg-surface-2/50 px-4 py-8 text-center transition hover:border-accent/50 hover:bg-accent-soft/40">
+            {idUrl ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img src={idUrl} alt="Licence preview" className="max-h-52 rounded-xl shadow-card" />
             ) : (
-              <div>
-                <div className="mt-2 flex gap-2">
-                  <button onClick={captureLive} className="rounded bg-black px-4 py-2 text-white">
-                    Take live picture
-                  </button>
-                  <button onClick={stopCamera} className="rounded border px-4 py-2">
-                    Close camera
-                  </button>
-                </div>
-              </div>
+              <>
+                <span className="flex size-12 items-center justify-center rounded-full bg-surface text-muted shadow-card">
+                  <UploadIcon size={20} />
+                </span>
+                <span className="text-sm font-medium">Click to choose a photo</span>
+                <span className="text-xs text-muted">JPG or PNG</span>
+              </>
             )}
-            {camError ? <p className="mt-2 text-sm text-red-600">{camError}</p> : null}
-          </div>
-          <label className="mt-3 block text-sm">
-            If camera does not work, upload a selfie file:
+            {idUrl ? <span className="text-xs font-medium text-muted">Click to change</span> : null}
             <input
               type="file"
               accept="image/*"
-              className="mt-1 w-full"
-              onChange={(e) => pickSelfieFile(e.target.files?.[0])}
+              className="sr-only"
+              onChange={(e) => pickId(e.target.files?.[0])}
             />
           </label>
-          {selfieUrl ? (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img src={selfieUrl} alt="live selfie" className="mt-2 max-h-48 rounded" />
+
+          {idFile ? (
+            <div className="notice notice-warn mt-4">
+              <CameraIcon size={16} className="mt-0.5 shrink-0" />
+              <p>
+                <strong>Next: live selfie.</strong> Look at the camera in good light — no glasses, no hat. The picture goes to
+                review with your licence.
+              </p>
+            </div>
           ) : null}
-          <div className="mt-3 flex gap-2">
-            <button onClick={() => setStep(1)} className="rounded border px-4 py-2">
-              Back
+
+          <div className="mt-5 flex justify-end">
+            <button disabled={!idFile} onClick={() => setStep(2)} className="btn btn-primary">
+              Continue <ArrowRightIcon size={16} />
             </button>
-            <button
-              onClick={runCheck}
-              disabled={checking || uploading}
-              className="rounded bg-gray-800 px-4 py-2 text-white disabled:opacity-50"
-            >
-              {checking ? "Checking..." : "Check faces"}
+          </div>
+        </div>
+      ) : (
+        <div className="card mt-5 p-5 sm:p-6">
+          <p className="font-semibold">Take a live selfie</p>
+          <p className="mt-1 text-sm text-muted">It will be sent for approval together with your licence.</p>
+
+          <div className="relative mt-4 aspect-[4/3] overflow-hidden rounded-2xl bg-[#1c1917]">
+            <video
+              ref={videoRef}
+              playsInline
+              muted
+              className={`h-full w-full object-cover ${camOn ? "" : "hidden"}`}
+              style={{ transform: "scaleX(-1)" }}
+            />
+            {camOn ? (
+              <div aria-hidden className="pointer-events-none absolute inset-0 flex items-center justify-center">
+                <div className="aspect-[3/4] h-[70%] rounded-[50%] border-2 border-dashed border-white/50" />
+              </div>
+            ) : selfieUrl ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img src={selfieUrl} alt="Selfie preview" className="h-full w-full object-cover" />
+            ) : (
+              <div className="flex h-full flex-col items-center justify-center gap-3 text-white/70">
+                <CameraIcon size={36} strokeWidth={1.4} />
+                <span className="text-sm">Camera is off</span>
+              </div>
+            )}
+          </div>
+
+          <div className="mt-4 flex flex-wrap gap-2">
+            {!camOn ? (
+              <button onClick={startCamera} className="btn btn-primary">
+                <CameraIcon size={16} /> {selfieUrl ? "Retake with camera" : "Open camera"}
+              </button>
+            ) : (
+              <>
+                <button onClick={captureLive} className="btn btn-accent">
+                  <CameraIcon size={16} /> Take picture
+                </button>
+                <button onClick={stopCamera} className="btn btn-secondary">Close camera</button>
+              </>
+            )}
+            <label className="btn btn-ghost cursor-pointer text-muted">
+              <UploadIcon size={16} /> Upload a file instead
+              <input
+                type="file"
+                accept="image/*"
+                className="sr-only"
+                onChange={(e) => pickSelfieFile(e.target.files?.[0])}
+              />
+            </label>
+          </div>
+          {camError ? (
+            <p className="notice notice-error mt-3">
+              <AlertIcon size={16} className="mt-0.5 shrink-0" /> {camError}
+            </p>
+          ) : null}
+
+          <div className="mt-6 flex flex-wrap items-center justify-between gap-2 border-t border-line pt-5">
+            <button onClick={() => setStep(1)} className="btn btn-ghost">
+              <ChevronLeftIcon size={16} /> Back
             </button>
-            <button
-              onClick={() => upload()}
-              disabled={uploading || checking}
-              className="rounded bg-black px-4 py-2 text-white disabled:opacity-50"
-            >
-              {uploading ? "Sending..." : "Send to approval"}
-            </button>
+            <div className="flex flex-wrap gap-2">
+              <button onClick={runCheck} disabled={checking || uploading} className="btn btn-secondary">
+                {checking ? "Checking…" : "Check faces"}
+              </button>
+              <button onClick={() => upload()} disabled={uploading || checking} className="btn btn-primary">
+                {uploading ? "Sending…" : "Send for approval"}
+              </button>
+            </div>
           </div>
         </div>
       )}
 
       {faceScore !== null ? (
-        <p className="mt-3 text-sm">
-          Face score: <strong>{faceScore.toFixed(3)}</strong> (small = same
-          person). Licence faces: {idFaces}, selfie faces: {selfieFaces}
+        <div className="card mt-4 flex flex-wrap items-center gap-x-6 gap-y-2 p-4 text-sm">
+          <span>
+            <span className="text-muted">Face score</span>{" "}
+            <strong className="font-mono">{faceScore.toFixed(3)}</strong>
+            <span className="text-xs text-muted"> (lower = same person)</span>
+          </span>
+          <span className="text-muted">Licence faces: <strong className="text-fg">{idFaces}</strong></span>
+          <span className="text-muted">Selfie faces: <strong className="text-fg">{selfieFaces}</strong></span>
+        </div>
+      ) : null}
+      {msg ? (
+        <p className={`notice ${msgTone} mt-4`}>
+          <InfoIcon size={16} className="mt-0.5 shrink-0" /> {msg}
         </p>
       ) : null}
-      {msg ? <p className="mt-3 text-sm">{msg}</p> : null}
+
+      <p className="mt-6 flex items-center gap-2 text-xs text-muted">
+        <span className={`size-1.5 rounded-full ${modelsOk ? "bg-success" : "bg-warn"}`} />
+        {modelMsg}
+      </p>
     </main>
   );
 }

@@ -2,6 +2,8 @@
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
+import AuthCard from "@/components/AuthCard";
+import { AlertIcon, CheckIcon, InfoIcon, MailIcon } from "@/components/icons";
 
 export default function VerifyEmailPage() {
   const router = useRouter();
@@ -59,32 +61,59 @@ export default function VerifyEmailPage() {
   }
 
   return (
-    <main className="mx-auto max-w-md p-6">
-      <h1 className="text-2xl font-bold">Check your Gmail</h1>
-      <p className="mt-1 text-sm text-gray-600">
-        We sent a 6-number code{email ? ` to ${email}` : ""}. It ends in 15 minutes.
-      </p>
+    <AuthCard
+      icon={<MailIcon size={22} />}
+      title="Check your Gmail"
+      subtitle={
+        <>
+          We sent a 6-digit code{email ? <> to <strong className="text-fg">{email}</strong></> : null}. It expires in 15 minutes.
+        </>
+      }
+      footer={
+        <>
+          Didn’t get it?{" "}
+          <button onClick={resend} className="link cursor-pointer">Send a new code</button>
+        </>
+      }
+    >
       {demoCode ? (
-        <p className="mt-3 rounded bg-yellow-100 p-2 text-sm">
-          Demo code for now: <strong>{demoCode}</strong> (real Gmail later)
+        <p className="notice notice-warn mb-4">
+          <InfoIcon size={16} className="mt-0.5 shrink-0" />
+          <span>
+            Demo mode — your code is <strong className="font-mono tracking-widest">{demoCode}</strong>
+          </span>
         </p>
       ) : null}
-      <form onSubmit={submit} className="mt-4 flex flex-col gap-3">
-        <input
-          className="rounded border p-2"
-          placeholder="6-number code"
-          value={code}
-          onChange={(e) => setCode(e.target.value)}
-        />
-        {error && <p className="text-sm text-red-600">{error}</p>}
-        {msg && <p className="text-sm text-green-700">{msg}</p>}
-        <button className="rounded bg-black p-2 text-white" type="submit">
-          Check code
+      <form onSubmit={submit} className="flex flex-col gap-4">
+        <div>
+          <label className="label" htmlFor="code">Verification code</label>
+          <input
+            id="code"
+            className="input py-3.5 text-center font-mono text-2xl tracking-[0.5em]"
+            placeholder="••••••"
+            inputMode="numeric"
+            autoComplete="one-time-code"
+            maxLength={6}
+            value={code}
+            onChange={(e) => setCode(e.target.value)}
+          />
+        </div>
+        {error ? (
+          <p className="notice notice-error">
+            <AlertIcon size={16} className="mt-0.5 shrink-0" />
+            {error}
+          </p>
+        ) : null}
+        {msg ? (
+          <p className="notice notice-success">
+            <CheckIcon size={16} className="mt-0.5 shrink-0" />
+            {msg}
+          </p>
+        ) : null}
+        <button className="btn btn-primary btn-lg w-full" type="submit">
+          Confirm code
         </button>
       </form>
-      <button onClick={resend} className="mt-3 text-sm underline">
-        Send new code
-      </button>
-    </main>
+    </AuthCard>
   );
 }

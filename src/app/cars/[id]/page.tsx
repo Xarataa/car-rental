@@ -3,6 +3,18 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { db } from "@/lib/db";
 import BookCar from "@/components/BookCar";
+import CarCard from "@/components/CarCard";
+import {
+  CarIcon,
+  ChevronLeftIcon,
+  CreditCardIcon,
+  InfoIcon,
+  LockIcon,
+  MapPinIcon,
+  TagIcon,
+  UsersIcon,
+} from "@/components/icons";
+import { money } from "@/lib/format";
 
 export const dynamic = "force-dynamic";
 
@@ -46,86 +58,123 @@ export default async function CarPage({ params }: { params: Promise<{ id: string
 
   const weekPrice = Math.round(car.pricePerDay * 7 * 0.9);
 
-  return (
-    <main className="mx-auto max-w-5xl p-4 sm:p-6">
-      <Link href="/cars" className="text-sm underline">← Back to all cars</Link>
+  const specs = [
+    { icon: TagIcon, label: "Brand", value: car.brand || "—" },
+    { icon: CarIcon, label: "Type", value: car.carType || "—" },
+    { icon: UsersIcon, label: "Seats", value: String(car.seats) },
+    { icon: MapPinIcon, label: "City", value: car.city },
+  ];
 
-      <div className="mt-2 flex flex-wrap items-start justify-between gap-2">
+  return (
+    <main className="page">
+      <Link href="/cars" className="inline-flex items-center gap-1 text-sm font-medium text-muted transition hover:text-fg">
+        <ChevronLeftIcon size={16} /> All cars
+      </Link>
+
+      <div className="mt-4 flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold">{car.name}</h1>
-          <p className="text-sm text-gray-500">
-            {car.brand || "-"} · {car.carType || "-"} · {car.city}
-          </p>
-        </div>
-        <div className="text-right">
-          <p className="text-2xl font-bold">${car.pricePerDay}<span className="text-sm font-normal text-gray-500">/day</span></p>
-          <p className={`text-xs ${car.available ? "text-green-700" : "text-red-600"}`}>
-            {car.available ? "● Free now" : "● Busy now"}
+          <div className="flex flex-wrap items-center gap-2">
+            {car.available ? (
+              <span className="badge badge-success"><span className="size-1.5 rounded-full bg-current" /> Free now</span>
+            ) : (
+              <span className="badge badge-danger"><span className="size-1.5 rounded-full bg-current" /> Busy now</span>
+            )}
+            {car.carType ? <span className="badge badge-neutral">{car.carType}</span> : null}
+          </div>
+          <h1 className="page-title mt-3">{car.name}</h1>
+          <p className="mt-1.5 inline-flex items-center gap-1.5 text-muted">
+            <MapPinIcon size={16} /> {car.city}
           </p>
         </div>
       </div>
 
-      <div className="mt-4 grid gap-4 md:grid-cols-3">
-        <div className="md:col-span-2">
-          {car.imageUrl ? (
-            <Image src={car.imageUrl} alt={car.name} width={900} height={560} className="w-full rounded-lg object-cover" />
-          ) : (
-            <div className="flex h-72 items-center justify-center rounded-lg bg-gray-100 text-sm text-gray-500">
-              No photo yet
-            </div>
-          )}
-
-          <div className="mt-4 rounded-lg border">
-            <p className="border-b px-4 py-2 font-bold">About this car</p>
-            <p className="px-4 py-3 text-sm">{car.description || "No extra info."}</p>
+      <div className="mt-8 grid gap-8 lg:grid-cols-[1fr_380px]">
+        <div className="min-w-0">
+          <div className="relative aspect-[16/10] overflow-hidden rounded-3xl border border-line bg-surface-2">
+            {car.imageUrl ? (
+              <Image
+                src={car.imageUrl}
+                alt={car.name}
+                fill
+                preload
+                sizes="(min-width: 1024px) 720px, 100vw"
+                className="object-cover"
+              />
+            ) : (
+              <div className="flex h-full flex-col items-center justify-center gap-2 text-muted/60">
+                <CarIcon size={64} strokeWidth={1.1} />
+                <span className="text-sm">No photo yet</span>
+              </div>
+            )}
           </div>
 
-          <div className="mt-4 rounded-lg border">
-            <p className="border-b px-4 py-2 font-bold">Details</p>
-            <div className="grid grid-cols-2 gap-x-4 gap-y-2 px-4 py-3 text-sm sm:grid-cols-3">
-              <span><span className="text-gray-500">Brand:</span> <strong>{car.brand || "-"}</strong></span>
-              <span><span className="text-gray-500">Type:</span> <strong>{car.carType || "-"}</strong></span>
-              <span><span className="text-gray-500">City:</span> <strong>{car.city}</strong></span>
-              <span><span className="text-gray-500">Seats:</span> <strong>{car.seats}</strong></span>
-              <span><span className="text-gray-500">Per day:</span> <strong>${car.pricePerDay}</strong></span>
-              <span><span className="text-gray-500">Per week:</span> <strong>${weekPrice}</strong></span>
-              <span><span className="text-gray-500">Prepay online:</span> <strong>{car.prepayPercent}%</strong></span>
-            </div>
-            <p className="px-4 pb-3 text-xs text-gray-500">You pay only {car.prepayPercent}% online now. Rest goes to the owner in person. Exact place + owner number open after prepay.</p>
+          <div className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-4">
+            {specs.map((s) => (
+              <div key={s.label} className="card p-4">
+                <s.icon size={18} className="text-muted" />
+                <p className="mt-3 text-xs text-muted">{s.label}</p>
+                <p className="mt-0.5 truncate font-semibold">{s.value}</p>
+              </div>
+            ))}
           </div>
+
+          <section className="mt-8">
+            <h2 className="text-lg font-semibold tracking-tight">About this car</h2>
+            <p className="mt-2 leading-relaxed text-muted">{car.description || "The owner hasn’t added a description yet."}</p>
+          </section>
+
+          <section className="card mt-8 overflow-hidden">
+            <p className="card-head"><CreditCardIcon size={18} /> Price and payment</p>
+            <dl className="grid grid-cols-1 divide-y divide-line text-sm sm:grid-cols-3 sm:divide-x sm:divide-y-0">
+              <div className="px-5 py-4">
+                <dt className="text-muted">Per day</dt>
+                <dd className="mt-0.5 text-lg font-semibold">{money(car.pricePerDay)}</dd>
+              </div>
+              <div className="px-5 py-4">
+                <dt className="text-muted">Per week <span className="badge badge-accent ml-1">−10%</span></dt>
+                <dd className="mt-0.5 text-lg font-semibold">{money(weekPrice)}</dd>
+              </div>
+              <div className="px-5 py-4">
+                <dt className="text-muted">Prepay online</dt>
+                <dd className="mt-0.5 text-lg font-semibold">{car.prepayPercent}%</dd>
+              </div>
+            </dl>
+            <p className="flex items-start gap-2 border-t border-line bg-surface-2/60 px-5 py-3.5 text-[13px] text-muted">
+              <LockIcon size={15} className="mt-0.5 shrink-0" />
+              You pay only {car.prepayPercent}% online now. The rest goes to the owner in person. The exact pickup place and
+              the owner’s number unlock after prepay.
+            </p>
+          </section>
         </div>
 
-        <div className="flex flex-col gap-4">
-          <BookCar carId={car.id} pricePerDay={car.pricePerDay} />
+        <aside className="flex flex-col gap-4 lg:sticky lg:top-24 lg:self-start">
+          <BookCar carId={car.id} pricePerDay={car.pricePerDay} prepayPercent={car.prepayPercent} />
 
-          <div className="rounded-lg border p-4 text-sm">
-            <p className="font-bold">Owner</p>
-            <p className="mt-1">Car Rental Company</p>
-            <p className="text-gray-500">{car.city}</p>
-            <p className="mt-2 rounded bg-yellow-50 p-2 text-xs text-gray-600">
-              Tip: check the car before you pay. Take photos at pickup.
+          <div className="card p-5 text-sm">
+            <div className="flex items-center gap-3">
+              <span className="flex size-10 items-center justify-center rounded-full bg-surface-2 font-semibold">CR</span>
+              <div>
+                <p className="font-semibold">Car Rental Company</p>
+                <p className="text-muted">Owner · {car.city}</p>
+              </div>
+            </div>
+            <p className="notice notice-warn mt-4 text-[13px]">
+              <InfoIcon size={16} className="mt-0.5 shrink-0" />
+              Check the car before you pay and take photos at pickup.
             </p>
           </div>
-        </div>
+        </aside>
       </div>
 
       {similar.length > 0 ? (
-        <div className="mt-8">
-          <p className="font-bold">Same kind cars</p>
-          <div className="mt-2 grid grid-cols-2 gap-3 sm:grid-cols-4">
+        <section className="mt-16 border-t border-line pt-10">
+          <h2 className="text-xl font-semibold tracking-tight">You might also like</h2>
+          <div className="mt-5 grid grid-cols-2 gap-4 sm:grid-cols-4">
             {similar.map((s) => (
-              <Link key={s.id} href={`/cars/${s.id}`} className="rounded border p-2 text-sm hover:shadow">
-                {s.imageUrl ? (
-                  <Image src={s.imageUrl} alt={s.name} width={400} height={260} className="h-28 w-full rounded object-cover" />
-                ) : (
-                  <div className="flex h-28 items-center justify-center rounded bg-gray-100 text-xs text-gray-500">No photo</div>
-                )}
-                <p className="mt-1 font-bold">{s.name}</p>
-                <p className="text-gray-600">{s.city} — ${s.pricePerDay}/day</p>
-              </Link>
+              <CarCard key={s.id} car={s} compact />
             ))}
           </div>
-        </div>
+        </section>
       ) : null}
     </main>
   );

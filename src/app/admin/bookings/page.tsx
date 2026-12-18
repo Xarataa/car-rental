@@ -1,6 +1,9 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import AdminHeader from "@/components/AdminHeader";
+import { CalendarIcon } from "@/components/icons";
+import { fmtRange, money } from "@/lib/format";
 
 type Item = {
   id: number;
@@ -35,24 +38,69 @@ export default function AdminBookingsPage() {
   }, []);
 
   return (
-    <main className="mx-auto max-w-4xl p-6">
-      <h1 className="text-2xl font-bold">Admin - bookings</h1>
-      {msg ? <p className="mt-3 text-sm">{msg}</p> : null}
-      <div className="mt-4 grid gap-3 text-sm">
-        {list.map((b) => (
-          <div key={b.id} className="rounded border p-3">
-            <p>
-              <strong>{b.car.name}</strong> ({b.car.city}) — {b.user.name} ({b.user.email}) — <strong>{b.status}</strong>
-            </p>
-            <p className="text-gray-600">
-              {b.startDate.slice(0, 10)} → {b.endDate.slice(0, 10)} — Total ${b.totalPrice} — Prepay {b.prepayPercent}% = ${b.prepayAmount}
-            </p>
-            <p className="text-gray-600">
-              Contract: {b.contractSigned ? "signed ✓" : "not signed"} — Pay: {b.paymentStatus}
-            </p>
-          </div>
-        ))}
-      </div>
+    <main className="page">
+      <AdminHeader title="All rents" subtitle="Every booking across all cars." />
+
+      {msg === "Loading..." ? (
+        <div className="skeleton mt-8 h-64" />
+      ) : msg ? (
+        <div className="card mt-8 flex flex-col items-center px-6 py-14 text-center">
+          <span className="flex size-12 items-center justify-center rounded-full bg-surface-2 text-muted">
+            <CalendarIcon size={22} />
+          </span>
+          <p className="mt-4 text-sm text-muted">{msg}</p>
+        </div>
+      ) : (
+        <div className="card mt-8 overflow-x-auto">
+          <table className="w-full min-w-[760px] text-left text-sm">
+            <thead className="border-b border-line text-xs tracking-wide text-muted uppercase">
+              <tr>
+                <th className="px-5 py-3 font-medium">Car</th>
+                <th className="px-5 py-3 font-medium">Renter</th>
+                <th className="px-5 py-3 font-medium">Dates</th>
+                <th className="px-5 py-3 text-right font-medium">Total</th>
+                <th className="px-5 py-3 text-right font-medium">Prepay</th>
+                <th className="px-5 py-3 font-medium">Progress</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-line">
+              {list.map((b) => (
+                <tr key={b.id} className="transition hover:bg-surface-2/50">
+                  <td className="px-5 py-3.5">
+                    <p className="font-medium">{b.car.name}</p>
+                    <p className="text-xs text-muted">{b.car.city} · #{b.id}</p>
+                  </td>
+                  <td className="px-5 py-3.5">
+                    <p className="font-medium">{b.user.name}</p>
+                    <p className="text-xs text-muted">{b.user.email}</p>
+                  </td>
+                  <td className="px-5 py-3.5 whitespace-nowrap">{fmtRange(b.startDate, b.endDate)}</td>
+                  <td className="px-5 py-3.5 text-right font-medium">{money(b.totalPrice)}</td>
+                  <td className="px-5 py-3.5 text-right">
+                    {money(b.prepayAmount)} <span className="text-xs text-muted">({b.prepayPercent}%)</span>
+                  </td>
+                  <td className="px-5 py-3.5">
+                    <div className="flex flex-wrap gap-1.5">
+                      {b.status === "CANCELLED" ? (
+                        <span className="badge badge-danger">Cancelled</span>
+                      ) : (
+                        <>
+                          <span className={`badge ${b.contractSigned ? "badge-success" : "badge-neutral"}`}>
+                            {b.contractSigned ? "Signed" : "Not signed"}
+                          </span>
+                          <span className={`badge ${b.paymentStatus === "PAID" ? "badge-success" : "badge-warn"}`}>
+                            {b.paymentStatus === "PAID" ? "Paid" : "Unpaid"}
+                          </span>
+                        </>
+                      )}
+                    </div>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
     </main>
   );
 }

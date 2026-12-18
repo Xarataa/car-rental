@@ -1,26 +1,187 @@
 @import "tailwindcss";
 
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
-}
-
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --canvas: #f7f6f3;
+  --surface: #ffffff;
+  --surface-2: #f2f0ec;
+  --line: #e6e3dd;
+  --fg: #1c1917;
+  --muted: #736c66;
+  --primary: #1c1917;
+  --primary-fg: #ffffff;
+  --accent: #ea580c;
+  --accent-soft: #fff1e6;
+  --accent-strong: #c2410c;
+  --success: #047857;
+  --success-soft: #e7f6ef;
+  --danger: #b91c1c;
+  --danger-soft: #fdecec;
+  --warn: #a16207;
+  --warn-soft: #fdf6dd;
+  --shadow: 0 1px 2px rgb(28 25 23 / 0.04), 0 4px 16px -6px rgb(28 25 23 / 0.08);
+  --shadow-lg: 0 2px 4px rgb(28 25 23 / 0.04), 0 18px 40px -16px rgb(28 25 23 / 0.22);
+  color-scheme: light;
 }
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+    --canvas: #0f0d0c;
+    --surface: #181513;
+    --surface-2: #231f1c;
+    --line: #322c28;
+    --fg: #f5f4f2;
+    --muted: #a8a19b;
+    --primary: #f5f4f2;
+    --primary-fg: #0f0d0c;
+    --accent: #fb8a3c;
+    --accent-soft: rgb(251 138 60 / 0.13);
+    --accent-strong: #fdba74;
+    --success: #4ade80;
+    --success-soft: rgb(74 222 128 / 0.12);
+    --danger: #f87171;
+    --danger-soft: rgb(248 113 113 / 0.12);
+    --warn: #facc15;
+    --warn-soft: rgb(250 204 21 / 0.11);
+    --shadow: 0 1px 2px rgb(0 0 0 / 0.3), 0 4px 16px -6px rgb(0 0 0 / 0.4);
+    --shadow-lg: 0 2px 4px rgb(0 0 0 / 0.3), 0 18px 40px -16px rgb(0 0 0 / 0.6);
+    color-scheme: dark;
   }
 }
 
+@theme inline {
+  --color-canvas: var(--canvas);
+  --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
+  --color-line: var(--line);
+  --color-fg: var(--fg);
+  --color-muted: var(--muted);
+  --color-primary: var(--primary);
+  --color-primary-fg: var(--primary-fg);
+  --color-accent: var(--accent);
+  --color-accent-soft: var(--accent-soft);
+  --color-accent-strong: var(--accent-strong);
+  --color-success: var(--success);
+  --color-success-soft: var(--success-soft);
+  --color-danger: var(--danger);
+  --color-danger-soft: var(--danger-soft);
+  --color-warn: var(--warn);
+  --color-warn-soft: var(--warn-soft);
+  --font-sans: var(--font-geist-sans);
+  --font-mono: var(--font-geist-mono);
+  --shadow-card: var(--shadow);
+  --shadow-lift: var(--shadow-lg);
+}
+
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  background: var(--canvas);
+  color: var(--fg);
+  font-family: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
+}
+
+::selection {
+  background: var(--accent-soft);
+  color: var(--fg);
+}
+
+@layer components {
+  .page {
+    @apply mx-auto w-full max-w-6xl px-4 py-8 sm:px-6 sm:py-12;
+  }
+  .page-narrow {
+    @apply mx-auto w-full max-w-xl px-4 py-8 sm:px-6 sm:py-12;
+  }
+  .eyebrow {
+    @apply text-xs font-semibold tracking-[0.14em] text-accent-strong uppercase;
+  }
+  .page-title {
+    @apply text-3xl font-semibold tracking-tight text-balance sm:text-4xl;
+  }
+  .page-sub {
+    @apply mt-2 text-[15px] text-muted text-pretty;
+  }
+
+  .card {
+    @apply rounded-2xl border border-line bg-surface shadow-card;
+  }
+  .card-head {
+    @apply flex items-center gap-2 border-b border-line px-5 py-3.5 font-semibold;
+  }
+
+  .btn {
+    @apply inline-flex cursor-pointer items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold whitespace-nowrap transition duration-150 select-none focus-visible:ring-4 focus-visible:ring-accent/25 focus-visible:outline-none active:scale-[0.98] disabled:pointer-events-none disabled:opacity-50;
+  }
+  .btn-lg {
+    @apply px-5 py-3 text-[15px];
+  }
+  .btn-sm {
+    @apply rounded-lg px-3 py-1.5 text-[13px];
+  }
+  .btn-primary {
+    @apply bg-primary text-primary-fg shadow-sm hover:opacity-90;
+  }
+  .btn-accent {
+    @apply bg-accent text-white shadow-sm hover:brightness-110 dark:text-[#1c1917];
+  }
+  .btn-secondary {
+    @apply border border-line bg-surface text-fg hover:bg-surface-2;
+  }
+  .btn-ghost {
+    @apply text-fg hover:bg-surface-2;
+  }
+  .btn-success {
+    @apply bg-success text-white hover:opacity-90 dark:text-[#0f0d0c];
+  }
+  .btn-danger {
+    @apply border border-line bg-surface text-danger hover:bg-danger-soft;
+  }
+
+  .label {
+    @apply mb-1.5 block text-[13px] font-medium text-fg;
+  }
+  .input {
+    @apply w-full rounded-xl border border-line bg-surface px-3.5 py-2.5 text-[15px] text-fg transition outline-none placeholder:text-muted/80 hover:border-muted/50 focus:border-accent/60 focus:ring-4 focus:ring-accent/15;
+  }
+
+  .badge {
+    @apply inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-medium whitespace-nowrap;
+  }
+  .badge-neutral {
+    @apply bg-surface-2 text-muted;
+  }
+  .badge-success {
+    @apply bg-success-soft text-success;
+  }
+  .badge-danger {
+    @apply bg-danger-soft text-danger;
+  }
+  .badge-warn {
+    @apply bg-warn-soft text-warn;
+  }
+  .badge-accent {
+    @apply bg-accent-soft text-accent-strong;
+  }
+
+  .notice {
+    @apply flex items-start gap-2.5 rounded-xl px-3.5 py-3 text-sm;
+  }
+  .notice-info {
+    @apply bg-surface-2 text-fg;
+  }
+  .notice-success {
+    @apply bg-success-soft text-success;
+  }
+  .notice-error {
+    @apply bg-danger-soft text-danger;
+  }
+  .notice-warn {
+    @apply bg-warn-soft text-warn;
+  }
+
+  .link {
+    @apply font-medium text-accent-strong underline decoration-accent/30 underline-offset-4 transition hover:decoration-accent;
+  }
+
+  .skeleton {
+    @apply animate-pulse rounded-xl bg-surface-2;
+  }
 }

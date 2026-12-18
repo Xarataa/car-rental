@@ -1,8 +1,9 @@
-import Image from "next/image";
 import Link from "next/link";
 import { Suspense } from "react";
 import { db } from "@/lib/db";
 import SearchBar from "@/components/SearchBar";
+import CarCard from "@/components/CarCard";
+import { SearchIcon } from "@/components/icons";
 
 export const dynamic = "force-dynamic";
 
@@ -54,36 +55,35 @@ export default async function CarsPage({
   const hasFilter = q || city || sp.minPrice || sp.maxPrice;
 
   return (
-    <main className="mx-auto max-w-4xl p-6">
-      <h1 className="text-2xl font-bold">Cars for rent</h1>
-      <p className="mt-1 text-sm text-gray-600">
-        All people can see. Only checked users can rent (rent comes in Module 5).
-      </p>
+    <main className="page">
+      <p className="eyebrow">Browse</p>
+      <h1 className="page-title mt-2">Cars for rent</h1>
+      <p className="page-sub">Anyone can look around. To rent, confirm your Gmail and verify your licence.</p>
+
       <Suspense>
         <SearchBar cities={cities} />
       </Suspense>
-      <p className="mt-3 text-sm text-gray-600">
-        Found: <strong>{cars.length}</strong>
-        {hasFilter ? " (with filter)" : ""}
+
+      <p className="mt-8 text-sm text-muted">
+        <span className="font-semibold text-fg">{cars.length}</span> {cars.length === 1 ? "car" : "cars"}
+        {hasFilter ? " match your filters" : " available to browse"}
       </p>
+
       {cars.length === 0 ? (
-        <p className="mt-4 rounded border p-4 text-sm">No cars found. Try other words or prices.</p>
+        <div className="card mt-4 flex flex-col items-center px-6 py-16 text-center">
+          <span className="flex size-12 items-center justify-center rounded-full bg-surface-2 text-muted">
+            <SearchIcon size={22} />
+          </span>
+          <p className="mt-4 font-semibold">No cars found</p>
+          <p className="mt-1 text-sm text-muted">Try other words, another city or a wider price range.</p>
+          {hasFilter ? (
+            <Link href="/cars" className="btn btn-secondary mt-5">Show all cars</Link>
+          ) : null}
+        </div>
       ) : (
-        <div className="mt-4 grid gap-4 sm:grid-cols-2">
+        <div className="mt-4 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
           {cars.map((c) => (
-            <Link key={c.id} href={`/cars/${c.id}`} className="rounded border p-3 hover:shadow">
-              {c.imageUrl ? (
-                <Image src={c.imageUrl} alt={c.name} width={600} height={400} className="h-44 w-full rounded object-cover" />
-              ) : (
-                <div className="flex h-44 items-center justify-center rounded bg-gray-100 text-sm text-gray-500">
-                  No photo
-                </div>
-              )}
-              <p className="mt-2 font-bold">{c.name}</p>
-              <p className="text-sm text-gray-600">
-                {c.city} — ${c.pricePerDay}/day {c.available ? "" : "(busy)"}
-              </p>
-            </Link>
+            <CarCard key={c.id} car={c} />
           ))}
         </div>
       )}
